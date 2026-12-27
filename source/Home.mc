@@ -8,6 +8,9 @@ class Appliance {
     var power as Number;
     var level as Number;
     var reading as String;
+    var color as Number = NO_COLOR;
+
+    function supportsColor() as Boolean { return adjustable() && color != NO_COLOR; }
 
     function initialize(label as String, type as Number, state as Number, percent as Number, text as String) {
         name = label;
@@ -44,7 +47,7 @@ function parseFavorites(data as Object?) as Array<Appliance>? {
 }
 
 function brightnessAt(x as Number) as Number {
-    if (x <= 111) { return 1; }
-    if (x >= 279) { return 100; }
-    return 1 + ((x - 111) * 99 + 84) / 168;
+    if (x <= 99) { return 1; }
+    if (x >= 291) { return 100; }
+    return 1 + ((x - 99) * 99 + 96) / 192;
 }

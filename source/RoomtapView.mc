@@ -1,4 +1,4 @@
-import Toybox.Application.Storage;
+import Toybox.System;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Timer;
@@ -8,11 +8,36 @@ import Toybox.WatchUi;
 class RoomtapView extends PhoneView {
     private var items as Array<Appliance> = [];
     private var page as Number = 0;
-    private var preview as Boolean = false;
     private var changing as Boolean = false;
     private var status as String = "";
     private var refreshAt as Number = 0;
     private var timer as Timer.Timer;
+
+    private var choice as Number = NO_COLOR;
+    private var wheel as WatchUi.BitmapResource?;
+    private var swatch as WatchUi.BitmapResource?;
+    private var dimming as Boolean = false;
+    private var picking as Boolean = false;
+    private var held as Boolean = false;
+    private var pendingLevel as Number = 0;
+    private var ignoreUntil as Number = 0;
+
+    private function resetTouch() as Void {
+        dimming = false;
+        pendingLevel = 0;
+        picking = false;
+        held = false;
+        choice = NO_COLOR;
+        wheel = null;
+    }
+
+    private function recent() as Boolean {
+        return ignoreUntil != 0 && System.getTimer()-ignoreUntil < 0;
+    }
+
+    private function suppressFollowup() as Void {
+        ignoreUntil = System.getTimer()+260;
+    }
 
     function initialize() {
         PhoneView.initialize();
@@ -22,24 +47,24 @@ class RoomtapView extends PhoneView {
     function onShow() as Void {
         listen();
         timer.start(method(:tick),1000,true);
-        if (!preview && Storage.getValue("paired") != null) { refresh(); }
+        if (System.getDeviceSettings().phoneConnected) { refresh(); }
     }
 
     function onHide() as Void {
         timer.stop();
         unplug();
+        resetTouch();
         changing = false;
-        if (!preview) { items = []; }
+        items = [];
     }
 
     function tick() as Void {
-        if (preview) { return; }
         expire(16);
-        if (waiting == 0 && items.size() > 0 && Time.now().value() >= refreshAt) { refresh(); }
+        if (!dimming && !picking && !held && waiting == 0 && items.size() > 0 && Time.now().value() >= refreshAt) { refresh(); }
     }
 
     function refresh() as Void {
-        if (preview || waiting != 0) { return; }
+        if (waiting != 0) { return; }
         changing = false;
         status = "";
         ask("sync",{});
@@ -47,6 +72,7 @@ class RoomtapView extends PhoneView {
     }
 
     function failed() as Void {
+        resetTouch();
         items = [];
         status = changing ? "Check the device" : "Open Fieldpin on iPhone";
         changing = false;
@@ -54,15 +80,21 @@ class RoomtapView extends PhoneView {
     }
 
     function received(packet as Reply) as Void {
-        if (preview || !("home".equals(packet["op"]))) { failed(); return; }
+        if (!("home".equals(packet["op"]))) { failed(); return; }
         var rows = parseFavorites(packet["rows"]);
         var response = packet["state"];
+        pendingLevel = 0;
         if (rows == null || session == 0 || rows.size() == 0) {
+            resetTouch();
             items = [];
-            status = "setup".equals(response) ? "Choose favorites in Fieldpin" :
-                ("busy".equals(response) ? "Home is busy" : "Check Home in Fieldpin");
+            status = "setup".equals(response) ? "Open Controls in Fieldpin" :
+                ("busy".equals(response) ? "Home is busy" : "Check Controls in Fieldpin");
         } else {
-            if (Storage.getValue("paired") == null) { Storage.setValue("paired",true); }
+            applyColors(rows,packet["colors"]);
+            if (choice >= 0 && (page >= rows.size() || page >= items.size() ||
+                !rows[page].name.equals(items[page].name) || !rows[page].supportsColor())) {
+                resetTouch();
+            }
             items = rows;
             if (page >= rows.size()) { page = 0; }
             if (changing && "ok".equals(response)) { pulse(); }
@@ -90,17 +122,17 @@ class RoomtapView extends PhoneView {
             button(dc,270,"Cancel",ACCENT);
             return;
         }
-        fit(dc,195,196,349,small,status.length() == 0 ? "Open Fieldpin on iPhone" : status,SUBTLE);
+        fit(dc,195,196,349,small,status.length() == 0 ? "Open Controls in Fieldpin" : status,SUBTLE);
         button(dc,257,status.length() == 0 ? "Connect" : "Retry",ACCENT);
-        label(dc,195,327,small,"Try preview",INK);
     }
 
-    private function device(dc as Dc, kind as Number, on as Boolean, active as Boolean) as Void {
-        var fg = on ? BLACK : (active ? INK : SUBTLE);
-        var bg = on ? ACCENT : WELL;
+    private function device(dc as Dc, kind as Number, on as Boolean, active as Boolean, tint as Number) as Void {
+        var lightness = (tint>>16)*3+((tint>>8)&255)*6+(tint&255);
+        var fg = on ? (lightness < 1000 ? INK : BLACK) : (active ? INK : SUBTLE);
+        var bg = on ? tint : WELL;
         var x = 195;
-        var y = 185;
-        if (on) { disc(dc,x,y,75,0x3C3017); }
+        var y = 181;
+        if (on) { disc(dc,x,y,75,(tint>>2)&0x3F3F3F); }
         disc(dc,x,y,66,bg);
         if (kind == 1) {
             disc(dc,x,y-6,25,fg);
@@ -134,10 +166,11 @@ class RoomtapView extends PhoneView {
         var count = items.size();
         if (count == 0) { empty(dc); return; }
         var item = items[page];
+        if (choice >= 0) { colors(dc,item); return; }
         var countText = (page+1).toString()+"/"+count.toString();
-        var heading = preview ? "Preview "+countText : (waiting != 0 ? (changing ? "Sending" : "Updating") :
-            (status.length() > 0 ? status : countText));
-        fit(dc,195,40,197,small,heading,preview || status.length() > 0 ? ACCENT : SUBTLE);
+        var heading = waiting != 0 ? (changing ? "Sending" : "Updating") :
+            (status.length() > 0 ? status : countText);
+        fit(dc,195,40,197,small,heading,status.length() > 0 ? ACCENT : SUBTLE);
         fit(dc,195,83,255,body,item.name,INK);
         if (count > 1) {
             for (var a = -1; a <= 1; a += 2) {
@@ -151,80 +184,215 @@ class RoomtapView extends PhoneView {
             disc(dc,195,147,7,ACCENT);
             fit(dc,195,208,340,title,item.reading,INK);
             label(dc,195,266,small,"Sensor",SUBTLE);
-            if (!preview) { button(dc,320,"Refresh",ACCENT); }
+            button(dc,320,"Refresh",ACCENT);
             return;
         }
-        device(dc,item.kind,item.power == 1,item.power >= 0);
-        var detail = (item.adjustable() && item.power == 1 && item.level > 0)
-            ? item.level.toString()+"%" : item.reading;
-        fit(dc,195,item.adjustable() ? 284 : 295,258,body,detail,item.power == 1 ? ACCENT : INK);
+        var lit = item.power == 1 || pendingLevel > 0;
+        var tint = item.color >= 0 ? wheelInk(item.color) : ACCENT;
+        device(dc,item.kind,lit,item.power >= 0,tint);
+        if (item.supportsColor()) { lampBadge(dc); }
+        var level = pendingLevel > 0 ? pendingLevel : (lit ? item.level : 0);
+        var detail = item.adjustable() && level > 0 ? level.toString()+"%" : item.reading;
+        fit(dc,195,item.adjustable() ? 279 : 295,258,body,detail,lit ? ACCENT : INK);
         if (item.adjustable()) {
-            var end = 111 + (item.power == 1 ? item.level*168/100 : 0);
-            capsule(dc,195,323,180,12,WELL);
-            if (end > 111) { line(dc,111,323,end,323,12,ACCENT); }
-            disc(dc,end,323,11,INK);
+            var end = 99+(level > 0 ? ((level-1)*192+49)/99 : 0);
+            capsule(dc,195,318,206,14,0x39434A);
+            if (level > 0) {
+                if (end > 99) { line(dc,99,318,end,318,14,ACCENT); }
+                disc(dc,99,318,7,ACCENT);
+            }
+            disc(dc,end,318,dimming ? 20 : 15,INK);
         }
     }
 
+    private function lampBadge(dc as Dc) as Void {
+        var image = swatch;
+        if (image == null) {
+            image = WatchUi.loadResource(Rez.Drawables.ColorSwatch) as WatchUi.BitmapResource;
+            swatch = image;
+        }
+        disc(dc,245,229,25,BLACK);
+        disc(dc,245,229,20,INK);
+        dc.drawBitmap(px(245)-image.getWidth()/2,px(229)-image.getHeight()/2,image);
+    }
+
+    private function colors(dc as Dc, item as Appliance) as Void {
+        fit(dc,195,36,196,small,item.name,INK);
+        var image = wheel;
+        if (image == null) {
+            image = WatchUi.loadResource(Rez.Drawables.ColorWheel) as WatchUi.BitmapResource;
+            wheel = image;
+        }
+        dc.drawBitmap(px(WHEEL_X)-image.getWidth()/2,px(WHEEL_Y)-image.getHeight()/2,image);
+        var x = colorX(choice);
+        var y = colorY(choice);
+        var size = picking ? 21 : 15;
+        disc(dc,x,y,size+2,BLACK);
+        disc(dc,x,y,size,INK);
+        disc(dc,x,y,size-5,wheelInk(choice));
+        disc(dc,140,335,27,WELL);
+        line(dc,132,327,148,343,4,INK);
+        line(dc,148,327,132,343,4,INK);
+        capsule(dc,229,335,104,54,INK);
+        disc(dc,209,335,13,BLACK);
+        disc(dc,209,335,11,wheelInk(choice));
+        line(dc,232,334,241,343,5,BLACK);
+        line(dc,241,343,256,326,5,BLACK);
+    }
+
+    private function sliderZone(x as Number,y as Number) as Boolean {
+        return items.size() > 0 && items[page].adjustable() && x >= 45 && x <= 345 && y >= 274 && y <= 373;
+    }
+
+    private function openWheel() as Void {
+        if (items.size() == 0 || waiting != 0 || !items[page].supportsColor()) { return; }
+        var color = items[page].color;
+        choice = color >= 0 ? color : 0;
+        pulse();
+        WatchUi.requestUpdate();
+    }
+
+    private function confirmColor() as Void {
+        if (choice < 0 || waiting != 0 || items.size() == 0 || session <= 0) { return; }
+        var value = choice;
+        resetTouch();
+        if (items[page].supportsColor()) {
+            changing = true;
+            ask("color",{"i"=>page,"x"=>value});
+        }
+        WatchUi.requestUpdate();
+    }
+
+    function back() as Boolean {
+        if (choice < 0 && !dimming) { return false; }
+        resetTouch();
+        suppressFollowup();
+        WatchUi.requestUpdate();
+        return true;
+    }
+
+    function hold(x as Number,y as Number) as Boolean {
+        if (items.size() == 0 || waiting != 0 || choice >= 0 || recent()) { return false; }
+        if (items[page].supportsColor() && near(x,y,195,185,84)) {
+            held = true;
+            openWheel();
+            return true;
+        }
+        if (sliderZone(x,y)) { return drag(WatchUi.DRAG_TYPE_START,x,y); }
+        return false;
+    }
+
+    function releaseTouch(x as Number,y as Number) as Boolean {
+        if (held) {
+            held = false;
+            suppressFollowup();
+            return true;
+        }
+        if (dimming || picking) { return drag(WatchUi.DRAG_TYPE_STOP,x,y); }
+        return false;
+    }
+
+    // Only a drag starting on the track owns the slider. The thumb follows
+    // every move locally. Lift sends one absolute level, even beyond the rail.
+    function drag(kind as WatchUi.DragType, x as Number, y as Number) as Boolean {
+        if (items.size() == 0 || waiting != 0) { return false; }
+        if (kind == WatchUi.DRAG_TYPE_START) {
+            if (recent()) { return true; }
+            if (choice >= 0) { picking = near(x,y,WHEEL_X,WHEEL_Y,WHEEL_RADIUS+14); }
+            else { dimming = sliderZone(x,y); }
+        }
+        if (picking) {
+            choice = wheelPoint(x,y);
+            if (kind == WatchUi.DRAG_TYPE_STOP) {
+                picking = false;
+                suppressFollowup();
+            }
+        } else if (dimming) {
+            pendingLevel = brightnessAt(x);
+            if (kind == WatchUi.DRAG_TYPE_STOP) {
+                dimming = false;
+                suppressFollowup();
+                setState(pendingLevel);
+            }
+        } else { return choice >= 0 || recent(); }
+        WatchUi.requestUpdate();
+        return true;
+    }
+
+    function flick(x as Number,y as Number,direction as Number) as Boolean {
+        if (dimming || picking) { return drag(WatchUi.DRAG_TYPE_STOP,x,y); }
+        if (choice >= 0 || recent()) { return true; }
+        if (sliderZone(x,y) && ((direction >= 50 && direction <= 130) ||
+                               (direction >= 230 && direction <= 310))) {
+            suppressFollowup();
+            setState(brightnessAt(x));
+            return true;
+        }
+        return false;
+    }
+
+    // A quick swipe may arrive without coordinates. Keep vertical gestures
+    // and the arrows for paging. Never turn on a lamp from a direction alone.
+    function swipe(direction as WatchUi.SwipeDirection) as Void {
+        if (recent() || items.size() == 0 || waiting != 0 || dimming || picking) { return; }
+        var horizontal = direction == WatchUi.SWIPE_LEFT || direction == WatchUi.SWIPE_RIGHT;
+        var reverse = direction == WatchUi.SWIPE_LEFT || direction == WatchUi.SWIPE_UP;
+        if (choice >= 0) {
+            var delta = reverse ? -25 : 25;
+            choice = wheelPoint(colorX(choice)+(horizontal ? delta : 0),
+                                colorY(choice)+(horizontal ? 0 : delta));
+            WatchUi.requestUpdate();
+        } else if (horizontal && items[page].adjustable()) {
+            if (items[page].power != 1) { return; }
+            var step = items[page].level+(reverse ? -10 : 10);
+            step = step < 1 ? 1 : (step > 100 ? 100 : step);
+            if (step != items[page].level) { setState(step); }
+        } else { move(reverse ? 1 : -1); }
+    }
+
     function move(amount as Number) as Void {
-        if (items.size() == 0 || changing) { return; }
+        if (items.size() == 0 || changing || choice >= 0 || dimming || recent()) { return; }
         page = (page+amount+items.size()) % items.size();
         WatchUi.requestUpdate();
     }
 
-    private function sample() as Void {
-        if (waiting != 0) { return; }
-        preview = true;
-        page = 0;
-        items = [new Appliance("Desk lamp",1,1,72,"On"), new Appliance("Ceiling fan",2,0,-1,"Off"),
-                 new Appliance("Studio",5,-1,-1,"21.5°C")];
-        WatchUi.requestUpdate();
-    }
-
     private function setState(brightness as Number) as Void {
-        if (waiting != 0 || items.size() == 0) { return; }
+        if (waiting != 0 || items.size() == 0 || session <= 0) { return; }
         var current = items[page];
         if (current.power < 0) { refresh(); return; }
         if (brightness > 0 && !current.adjustable()) { return; }
-        var desired = brightness > 0 ? 1 : 1-current.power;
-        if (preview) {
-            current.power = desired;
-            current.reading = desired == 1 ? "On" : "Off";
-            if (brightness > 0) { current.level = brightness; }
-            pulse();
-        } else if (session > 0) {
-            changing = true;
-            ask(brightness > 0 ? "level" : "power",{"i"=>page,"x"=>brightness > 0 ? brightness : desired});
-        }
+        pendingLevel = brightness;
+        changing = true;
+        ask(brightness > 0 ? "level" : "power",{"i"=>page,"x"=>brightness > 0 ? brightness : 1-current.power});
         WatchUi.requestUpdate();
     }
 
     function primary() as Void {
-        if (items.size() == 0) { refresh(); }
-        else { setState(0); }
+        if (choice >= 0) { confirmColor(); }
+        else if (items.size() == 0) { refresh(); }
+        else if (!dimming) { setState(0); }
     }
 
     function tap(x as Number,y as Number) as Void {
+        if (recent() || dimming || picking || held) { return; }
         if (items.size() == 0) {
             if (waiting > 0) {
                 if (y > 224 && y < 314 && x >= 85 && x <= 305) { transportError(waiting); }
-            } else if (y >= 300) { sample(); }
-            else if (y > 212 && x >= 85 && x <= 305) { refresh(); }
-        } else if (y < 111) {
-            if (preview) { back(); } else { refresh(); }
+            } else if (y > 212 && y < 310 && x >= 76 && x <= 314) { refresh(); }
+        } else if (choice >= 0) {
+            if (y >= 308 && x >= 96 && x <= 174) { back(); }
+            else if (y >= 308 && x >= 175 && x <= 304) { confirmColor(); }
+            else if (near(x,y,WHEEL_X,WHEEL_Y,WHEEL_RADIUS+10)) {
+                choice = wheelPoint(x,y);
+                WatchUi.requestUpdate();
+            }
+        } else if (y < 103) {
+            refresh();
         } else if (x < 92 && y < 270) { move(-1); }
         else if (x > 298 && y < 270) { move(1); }
-        else if (y >= 299 && items[page].adjustable()) { setState(brightnessAt(x)); }
+        else if (sliderZone(x,y)) { setState(brightnessAt(x)); }
         else if (items[page].power < 0) { refresh(); }
-        else if (y <= 259 && (x-195)*(x-195)+(y-185)*(y-185) <= 77*77) { setState(0); }
-    }
-
-    function back() as Boolean {
-        if (!preview) { return false; }
-        items = [];
-        preview = false;
-        status = "";
-        WatchUi.requestUpdate();
-        return true;
+        else if (items[page].supportsColor() && near(x,y,245,229,33)) { openWheel(); }
+        else if (near(x,y,195,185,78)) { setState(0); }
     }
 }

@@ -24,18 +24,38 @@ class RoomtapInput extends WatchUi.BehaviorDelegate {
         return true;
     }
 
+    function onDrag(evt as DragEvent) as Boolean {
+        var p = evt.getCoordinates();
+        return view.drag(evt.getType(),(p[0]/view.scale).toNumber(),(p[1]/view.scale).toNumber());
+    }
+
+    function onFlick(evt as FlickEvent) as Boolean {
+        var p = evt.getCoordinates();
+        return view.flick((p[0]/view.scale).toNumber(),(p[1]/view.scale).toNumber(),evt.getDirection());
+    }
+
+    function onHold(evt as ClickEvent) as Boolean {
+        var p = evt.getCoordinates();
+        return view.hold((p[0]/view.scale).toNumber(),(p[1]/view.scale).toNumber());
+    }
+
+    function onRelease(evt as ClickEvent) as Boolean {
+        var p = evt.getCoordinates();
+        return view.releaseTouch((p[0]/view.scale).toNumber(),(p[1]/view.scale).toNumber());
+    }
+
+    function onBack() as Boolean { return view.back(); }
+
     function onSwipe(evt as SwipeEvent) as Boolean {
-        var d = evt.getDirection();
-        if (d == WatchUi.SWIPE_LEFT || d == WatchUi.SWIPE_UP) { view.move(1); }
-        else { view.move(-1); }
+        view.swipe(evt.getDirection());
         return true;
     }
 
     function onKey(evt as KeyEvent) as Boolean {
+        if (evt.getKey() == WatchUi.KEY_ESC) { return view.back(); }
         if (evt.getKey() != WatchUi.KEY_ENTER) { return false; }
         view.primary();
         return true;
     }
 
-    function onBack() as Boolean { return view.back(); }
 }

@@ -1,17 +1,17 @@
-![Roomtap on Venu 4 showing a preview light at 72 percent](docs/images/banner.png)
+![Roomtap on a Venu 4 with a dimmable lamp at 72%](docs/images/banner.png)
 
-Control lights, fans, switches and input booleans from your Venu 4. Pin up to eight favorites, including read-only sensors.
+Put up to eight Home Assistant favorites on your Venu 4. Dim a light, change its color, switch a fan or check a sensor.
 
 **[Download 41 mm](https://github.com/bradleyseanf/garmin-roomtap/releases/latest/download/Roomtap-41mm.prg)** &nbsp; **[Download 45 mm](https://github.com/bradleyseanf/garmin-roomtap/releases/latest/download/Roomtap-45mm.prg)**
 
 ## Install
 
-Rename the download for your watch to `ROOMTAP.PRG`. Copy it to `GARMIN/APPS` over USB, then disconnect. On a Mac, use [OpenMTP](https://openmtp.ganeshrvel.com/) if the watch is missing in Finder. Open Roomtap and choose **Try preview** to explore the controls offline.
+Rename your download to `ROOMTAP.PRG`. Copy it to `GARMIN/APPS` over USB and disconnect the watch. On a Mac, use [OpenMTP](https://openmtp.ganeshrvel.com/) if Finder doesn’t show the watch.
 
 ## Connect your home
 
-Pair your watch in [Fieldpin for iPhone](https://github.com/bradleyseanf/fieldpin-ios). In Home, add your HTTPS Home Assistant server and select favorites. Open Roomtap and tap **Connect**.
+In [Fieldpin for iPhone](https://github.com/bradleyseanf/fieldpin-ios), choose your watch. Open **Controls**, enter your Home Assistant address and sign in on your own server. Select favorites and enable **Share with Roomtap**.
 
-Swipe between favorites. Tap the center to switch power or tap the brightness bar to set a light level. Tap the top to refresh.
+Open Roomtap. Tap a lamp to switch it, slide to dim it or hold it to choose a color. The rainbow button opens the same wheel.
 
-[Setup and privacy](docs/HOME.md) &nbsp; [Build from source](docs/DEVELOPMENT.md) &nbsp; [MIT](LICENSE)
+[Controls and sign-in](docs/HOME.md) &nbsp; [Build from source](docs/DEVELOPMENT.md) &nbsp; [MIT](LICENSE)
