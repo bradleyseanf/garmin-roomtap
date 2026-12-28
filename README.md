@@ -4,9 +4,9 @@ Dim a lamp, change its color, switch a fan or check a sensor from your Garmin. R
 
 ## Set up
 
-[Roomtap on Connect IQ](https://apps.garmin.com/apps/01de8160-8d2b-46c3-bc3c-032e045e9646) and [Fieldpin Watch Tools on the App Store](https://apps.apple.com/app/id6852918972) are coming to the stores. Garmin review is pending. The links may not open yet.
+Install [Roomtap on Connect IQ](https://apps.garmin.com/apps/01de8160-8d2b-46c3-bc3c-032e045e9646) and [Fieldpin for iPhone](https://bradleyseanf.github.io/fieldpin-ios/support/#iphone).
 
-1. Pair your watch in [Garmin Connect](https://apps.apple.com/app/id583446403) on an iPhone with iOS 17 or later. Once both apps are available, install them and sync the watch.
+1. Pair your watch in [Garmin Connect](https://apps.apple.com/app/id583446403) on an iPhone with iOS 17 or later. Sync your watch.
 2. Open **Fieldpin** on your iPhone. Tap **Choose watch**, select it in Garmin Connect and confirm it in Fieldpin.
 3. In **Controls**, enter your Home Assistant address and sign in on your own server. Select up to eight favorites, turn on **Share with Roomtap** and tap **Save**.
 

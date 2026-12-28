@@ -1,8 +1,8 @@
 # Roomtap
 
-[Roomtap on Connect IQ](https://apps.garmin.com/apps/01de8160-8d2b-46c3-bc3c-032e045e9646) and [Fieldpin Watch Tools for iPhone](https://apps.apple.com/app/id6852918972) are coming to the stores. Garmin review is pending. The links may not open yet.
+Install [Roomtap on Connect IQ](https://apps.garmin.com/apps/01de8160-8d2b-46c3-bc3c-032e045e9646) and [Fieldpin for iPhone](https://bradleyseanf.github.io/fieldpin-ios/support/#iphone).
 
-Once both apps are available, install them. Sync your watch in [Garmin Connect](https://apps.apple.com/app/id583446403). On an iPhone with iOS 17 or later, open **Fieldpin** and tap **Choose watch**. Select your watch in Garmin Connect and confirm it in Fieldpin. Leave Bluetooth on.
+Sync your watch in [Garmin Connect](https://apps.apple.com/app/id583446403). On an iPhone with iOS 17 or later, open **Fieldpin** and tap **Choose watch**. Select your watch in Garmin Connect and confirm it in Fieldpin. Leave Bluetooth on.
 
 ## Sign in
 
