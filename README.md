@@ -1,19 +1,21 @@
 ![Roomtap on a Venu 4 with a dimmable lamp at 72%](docs/images/banner.png)
 
-Control up to eight Home Assistant favorites from your wrist. Dim a light, change its color, switch a fan or check a sensor.
+Dim a lamp, change its color, switch a fan or check a sensor from your Garmin. Roomtap connects to your Home Assistant server through Fieldpin on a nearby iPhone.
 
-**[Find your watch](https://bradleyseanf.github.io/fieldpin-ios/watches/)** &nbsp; [All supported models](https://github.com/bradleyseanf/garmin-roomtap/releases/latest/download/Roomtap-Watches.zip)
+## Set up
 
-## Install
+[Roomtap on Connect IQ](https://apps.garmin.com/apps/01de8160-8d2b-46c3-bc3c-032e045e9646) and [Fieldpin Watch Tools on the App Store](https://apps.apple.com/app/id6852918972) are coming to the stores. Garmin review is pending. The links may not open yet.
 
-Unzip the download. Find your exact watch and case size in **Start here.txt**. Open its folder and copy only `ROOMTAP.PRG` into `GARMIN/APPS` over USB. Disconnect to finish. On Mac, try [OpenMTP](https://openmtp.ganeshrvel.com/) if Finder doesn’t show the watch.
+1. Pair your watch in [Garmin Connect](https://apps.apple.com/app/id583446403) on an iPhone with iOS 17 or later. Once both apps are available, install them and sync the watch.
+2. Open **Fieldpin** on your iPhone. Tap **Choose watch**, select it in Garmin Connect and confirm it in Fieldpin.
+3. In **Controls**, enter your Home Assistant address and sign in on your own server. Select up to eight favorites, turn on **Share with Roomtap** and tap **Save**.
 
-Venu 4 owners can also download the [41 mm](https://github.com/bradleyseanf/garmin-roomtap/releases/latest/download/Roomtap-41mm.prg) or [45 mm](https://github.com/bradleyseanf/garmin-roomtap/releases/latest/download/Roomtap-45mm.prg) file directly. Rename it `ROOMTAP.PRG` before copying.
+## Control a light
 
-## Connect your home
+Open Roomtap. Tap a lamp to switch it, tap the brightness bar to dim it or hold the bulb to choose a color. On button watches, browse with **Up** and **Down**, press **Start** to switch and hold **Menu** to adjust a light.
 
-In [Fieldpin for iPhone](https://github.com/bradleyseanf/fieldpin-ios), choose your watch. Open **Controls**, enter your Home Assistant address and sign in on your own server. Select favorites and enable **Share with Roomtap**.
+Sharing can work while your iPhone is locked. Choose only devices you can safely operate that way. Your Home Assistant credentials stay off the watch.
 
-Open Roomtap. Tap a lamp to switch it, slide to dim it or hold it to choose a color. The rainbow button opens the same wheel.
+[Sign-in, watch controls and privacy](docs/HOME.md)
 
-[Controls and sign-in](docs/HOME.md) &nbsp; [Build from source](docs/DEVELOPMENT.md) &nbsp; [MIT](LICENSE)
+Open source under the [MIT License](LICENSE).
