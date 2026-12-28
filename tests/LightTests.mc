@@ -63,10 +63,10 @@ class CheckLight extends RoomtapView {
 (:test)
 function dragOnce(logger as Logger) as Boolean {
     var view = new CheckLight(NO_COLOR);
-    view.drag(WatchUi.DRAG_TYPE_START,232,318);
-    view.drag(WatchUi.DRAG_TYPE_CONTINUE,195,333);
+    view.drag(TOUCH_BEGIN,232,318);
+    view.drag(TOUCH_MOVE,195,333);
     Test.assertEqual(0,view.calls);
-    view.drag(WatchUi.DRAG_TYPE_STOP,38,270);
+    view.drag(TOUCH_END,38,270);
     view.swipe(WatchUi.SWIPE_LEFT);
     view.tap(195,185);
     Test.assertEqual(1,view.calls);
@@ -103,9 +103,9 @@ function holdDoesNotToggle(logger as Logger) as Boolean {
 function chooseAndConfirm(logger as Logger) as Boolean {
     var lamp = new CheckLight(UNSET_COLOR);
     lamp.tap(245,229);
-    lamp.drag(WatchUi.DRAG_TYPE_START,242,195);
-    lamp.drag(WatchUi.DRAG_TYPE_CONTINUE,220,210);
-    lamp.drag(WatchUi.DRAG_TYPE_STOP,195,67);
+    lamp.drag(TOUCH_BEGIN,242,195);
+    lamp.drag(TOUCH_MOVE,220,210);
+    lamp.drag(TOUCH_END,195,67);
     Test.assertEqual(0,lamp.calls);
     lamp.primary();
     Test.assertEqual(1,lamp.calls);

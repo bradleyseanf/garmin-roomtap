@@ -1,0 +1,8 @@
+<resources>
+    <bitmap id="ColorWheel" filename="wheel.png" automaticPalette="false" dithering="none"/>
+    <bitmap id="ColorSwatch" filename="swatch.png" automaticPalette="false" dithering="none"/>
+    <font id="Small" filename="Small.fnt" antialias="true"/>
+    <font id="Body" filename="Body.fnt" antialias="true"/>
+    <font id="Title" filename="Title.fnt" antialias="true"/>
+    <font id="Readout" filename="Readout.fnt" antialias="true"/>
+</resources>

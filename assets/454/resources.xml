@@ -1,5 +1,4 @@
 <resources>
-    <bitmap id="LauncherIcon" filename="icon.png"/>
     <bitmap id="ColorWheel" filename="wheel.png" automaticPalette="false" dithering="none"/>
     <bitmap id="ColorSwatch" filename="swatch.png" automaticPalette="false" dithering="none"/>
     <font id="Small" filename="Small.fnt" antialias="true"/>

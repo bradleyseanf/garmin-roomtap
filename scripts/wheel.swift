@@ -36,7 +36,7 @@ func makeWheel(_ size: Int, _ name: String) {
     precondition(CGImageDestinationFinalize(file))
 }
 
-for width in [390, 454] {
+for width in [208, 218, 240, 260, 280, 320, 360, 390, 416, 448, 454, 466] {
     makeWheel(2 * Int((116.0 * Double(width) / 390).rounded()), "assets/\(width)/wheel.png")
     makeWheel(2 * Int((17.0 * Double(width) / 390).rounded()), "assets/\(width)/swatch.png")
 }

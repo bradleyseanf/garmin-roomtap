@@ -5,6 +5,11 @@ import Toybox.Timer;
 import Toybox.Time;
 import Toybox.WatchUi;
 
+// Early touch devices use tap and hold events without a native drag API.
+enum TouchPhase { TOUCH_BEGIN, TOUCH_MOVE, TOUCH_END }
+
+enum LightPanel { FAVORITES, CHOOSE_LEVEL, CHOOSE_COLOR, LEVEL, HUE, SATURATION }
+
 class RoomtapView extends PhoneView {
     private var items as Array<Appliance> = [];
     private var page as Number = 0;
@@ -21,8 +26,11 @@ class RoomtapView extends PhoneView {
     private var held as Boolean = false;
     private var pendingLevel as Number = 0;
     private var ignoreUntil as Number = 0;
+    private var panel as LightPanel = FAVORITES;
+    private var buttonsOnly as Boolean;
 
     private function resetTouch() as Void {
+        panel = FAVORITES;
         dimming = false;
         pendingLevel = 0;
         picking = false;
@@ -42,6 +50,8 @@ class RoomtapView extends PhoneView {
     function initialize() {
         PhoneView.initialize();
         timer = new Timer.Timer();
+        var settings = System.getDeviceSettings();
+        buttonsOnly = (settings.inputButtons & System.BUTTON_INPUT_UP) != 0 && !settings.isTouchScreen;
     }
 
     function onShow() as Void {
@@ -60,7 +70,8 @@ class RoomtapView extends PhoneView {
 
     function tick() as Void {
         expire(16);
-        if (!dimming && !picking && !held && waiting == 0 && items.size() > 0 && Time.now().value() >= refreshAt) { refresh(); }
+        if (panel == FAVORITES && !dimming && !picking && !held &&
+            waiting == 0 && items.size() > 0 && Time.now().value() >= refreshAt) { refresh(); }
     }
 
     function refresh() as Void {
@@ -81,6 +92,8 @@ class RoomtapView extends PhoneView {
 
     function received(packet as Reply) as Void {
         if (!("home".equals(packet["op"]))) { failed(); return; }
+        // Never apply a draft to a different favorite after a list update.
+        if (panel != FAVORITES) { resetTouch(); }
         var rows = parseFavorites(packet["rows"]);
         var response = packet["state"];
         pendingLevel = 0;
@@ -167,6 +180,7 @@ class RoomtapView extends PhoneView {
         if (count == 0) { empty(dc); return; }
         var item = items[page];
         if (choice >= 0) { colors(dc,item); return; }
+        if (panel != FAVORITES) { lightSettings(dc,item); return; }
         var countText = (page+1).toString()+"/"+count.toString();
         var heading = waiting != 0 ? (changing ? "Sending" : "Updating") :
             (status.length() > 0 ? status : countText);
@@ -175,8 +189,13 @@ class RoomtapView extends PhoneView {
         if (count > 1) {
             for (var a = -1; a <= 1; a += 2) {
                 var x = 195 + a*156;
-                line(dc,x-a*8,177,x,186,4,SUBTLE);
-                line(dc,x-a*8,195,x,186,4,SUBTLE);
+                if (buttonsOnly) {
+                    line(dc,x-9,186-a*4,x,186+a*5,5,SUBTLE);
+                    line(dc,x+9,186-a*4,x,186+a*5,5,SUBTLE);
+                } else {
+                    line(dc,x-a*8,177,x,186,4,SUBTLE);
+                    line(dc,x-a*8,195,x,186,4,SUBTLE);
+                }
             }
         }
         if (item.kind >= 5) {
@@ -195,13 +214,34 @@ class RoomtapView extends PhoneView {
         var detail = item.adjustable() && level > 0 ? level.toString()+"%" : item.reading;
         fit(dc,195,item.adjustable() ? 279 : 295,258,body,detail,lit ? ACCENT : INK);
         if (item.adjustable()) {
-            var end = 99+(level > 0 ? ((level-1)*192+49)/99 : 0);
-            capsule(dc,195,318,206,14,0x39434A);
-            if (level > 0) {
-                if (end > 99) { line(dc,99,318,end,318,14,ACCENT); }
-                disc(dc,99,318,7,ACCENT);
-            }
-            disc(dc,end,318,dimming ? 20 : 15,INK);
+            if (buttonsOnly) { fit(dc,195,322,243,small,"Hold UP to edit",SUBTLE); }
+            else { slider(dc,318,level); }
+        }
+    }
+
+    private function slider(dc as Dc, y as Number, level as Number) as Void {
+        var end = 99+(level > 0 ? ((level-1)*192+49)/99 : 0);
+        capsule(dc,195,y,206,14,RAIL);
+        if (level > 0) {
+            if (end > 99) { line(dc,99,y,end,y,14,ACCENT); }
+            disc(dc,99,y,7,ACCENT);
+        }
+        disc(dc,end,y,dimming ? 20 : 15,INK);
+    }
+
+    private function lightSettings(dc as Dc, item as Appliance) as Void {
+        fit(dc,195,61,245,small,item.name,SUBTLE);
+        if (panel == LEVEL) {
+            label(dc,195,114,body,"Brightness",INK);
+            label(dc,195,172,title,pendingLevel.toString()+"%",ACCENT);
+            slider(dc,229,pendingLevel);
+            button(dc,301,item.power == 0 ? "Turn on" : "Apply",ACCENT);
+        } else {
+            if (panel == CHOOSE_LEVEL) { button(dc,151,"Brightness",ACCENT); }
+            else { label(dc,195,150,body,"Brightness",INK); }
+            if (panel == CHOOSE_COLOR) { button(dc,237,"Color",ACCENT); }
+            else { label(dc,195,236,body,"Color",INK); }
+            label(dc,195,316,small,"UP / DOWN",SUBTLE);
         }
     }
 
@@ -217,7 +257,10 @@ class RoomtapView extends PhoneView {
     }
 
     private function colors(dc as Dc, item as Appliance) as Void {
-        fit(dc,195,36,196,small,item.name,INK);
+        var caption = item.name;
+        if (panel == HUE) { caption = "Hue "+(choice/101).toString()+"°"; }
+        if (panel == SATURATION) { caption = "Saturation "+(choice%101).toString()+"%"; }
+        fit(dc,195,36,196,small,caption,INK);
         var image = wheel;
         if (image == null) {
             image = WatchUi.loadResource(Rez.Drawables.ColorWheel) as WatchUi.BitmapResource;
@@ -226,10 +269,16 @@ class RoomtapView extends PhoneView {
         dc.drawBitmap(px(WHEEL_X)-image.getWidth()/2,px(WHEEL_Y)-image.getHeight()/2,image);
         var x = colorX(choice);
         var y = colorY(choice);
-        var size = picking ? 21 : 15;
+        var size = panel != FAVORITES ? 12 : (picking ? 21 : 15);
         disc(dc,x,y,size+2,BLACK);
         disc(dc,x,y,size,INK);
         disc(dc,x,y,size-5,wheelInk(choice));
+        if (panel == HUE || panel == SATURATION) {
+            var action = panel == HUE ? "Next" : (item.power == 0 ? "Turn on" : "Apply");
+            capsule(dc,195,341,160,48,INK);
+            label(dc,195,340,body,action,BLACK);
+            return;
+        }
         disc(dc,140,335,27,WELL);
         line(dc,132,327,148,343,4,INK);
         line(dc,148,327,132,343,4,INK);
@@ -263,22 +312,81 @@ class RoomtapView extends PhoneView {
         WatchUi.requestUpdate();
     }
 
+    function usesKeyEditor() as Boolean { return buttonsOnly; }
+
+    // Hold UP for light controls. All intermediate edits stay local until
+    // SELECT on Apply. BACK discards the entire draft, including its hue.
+    function openSettings() as Boolean {
+        if (!usesKeyEditor()) { return false; }
+        if (panel != FAVORITES) { return back(); }
+        if (waiting != 0 || changing || dimming || picking || held || choice >= 0) { return true; }
+        if (items.size() == 0 || !items[page].adjustable()) {
+            refresh();
+            return true;
+        }
+        var item = items[page];
+        panel = item.supportsColor() ? CHOOSE_LEVEL : LEVEL;
+        pendingLevel = item.level > 0 ? item.level : 1;
+        WatchUi.requestUpdate();
+        return true;
+    }
+
+    function stepKey(up as Boolean) as Void {
+        if (waiting != 0 || changing || dimming || picking || held) { return; }
+        if (panel == FAVORITES) { move(up ? -1 : 1); return; }
+        var step = up ? 1 : -1;
+        if (panel == LEVEL) {
+            pendingLevel = stepPercent(pendingLevel,step*5,1);
+        } else if (panel == HUE) {
+            var hue = (choice/101+360+step*15)%360;
+            var saturation = choice%101;
+            choice = hue*101+(saturation > 0 ? saturation : 100);
+        } else if (panel == SATURATION) {
+            choice = (choice/101)*101+stepPercent(choice%101,step*5,0);
+        } else {
+            panel = panel == CHOOSE_LEVEL ? CHOOSE_COLOR : CHOOSE_LEVEL;
+        }
+        WatchUi.requestUpdate();
+    }
+
+    private function stepPercent(value as Number, delta as Number, minimum as Number) as Number {
+        value += delta;
+        return value < minimum ? minimum : (value > 100 ? 100 : value);
+    }
+
+    private function selectSetting() as Void {
+        if (panel == CHOOSE_LEVEL) { panel = LEVEL; }
+        else if (panel == CHOOSE_COLOR) {
+            pendingLevel = 0;
+            panel = HUE;
+            openWheel();
+        } else if (panel == LEVEL) {
+            var value = pendingLevel;
+            resetTouch();
+            setState(value);
+        } else if (panel == HUE) { panel = SATURATION; }
+        else if (panel == SATURATION) { confirmColor(); }
+        WatchUi.requestUpdate();
+    }
+
     function back() as Boolean {
-        if (choice < 0 && !dimming) { return false; }
+        if (panel == FAVORITES && choice < 0 && !dimming) { return false; }
+        var fromKeys = panel != FAVORITES;
         resetTouch();
-        suppressFollowup();
+        if (!fromKeys) { suppressFollowup(); }
         WatchUi.requestUpdate();
         return true;
     }
 
     function hold(x as Number,y as Number) as Boolean {
+        if (panel != FAVORITES || y >= 390) { return true; }
         if (items.size() == 0 || waiting != 0 || choice >= 0 || recent()) { return false; }
         if (items[page].supportsColor() && near(x,y,195,185,84)) {
             held = true;
             openWheel();
             return true;
         }
-        if (sliderZone(x,y)) { return drag(WatchUi.DRAG_TYPE_START,x,y); }
+        if (sliderZone(x,y)) { return drag(TOUCH_BEGIN,x,y); }
         return false;
     }
 
@@ -288,28 +396,29 @@ class RoomtapView extends PhoneView {
             suppressFollowup();
             return true;
         }
-        if (dimming || picking) { return drag(WatchUi.DRAG_TYPE_STOP,x,y); }
+        if (dimming || picking) { return drag(TOUCH_END,x,y); }
         return false;
     }
 
     // Only a drag starting on the track owns the slider. The thumb follows
     // every move locally. Lift sends one absolute level, even beyond the rail.
-    function drag(kind as WatchUi.DragType, x as Number, y as Number) as Boolean {
+    function drag(kind as TouchPhase, x as Number, y as Number) as Boolean {
+        if (panel != FAVORITES || (kind == TOUCH_BEGIN && y >= 390)) { return true; }
         if (items.size() == 0 || waiting != 0) { return false; }
-        if (kind == WatchUi.DRAG_TYPE_START) {
+        if (kind == TOUCH_BEGIN) {
             if (recent()) { return true; }
             if (choice >= 0) { picking = near(x,y,WHEEL_X,WHEEL_Y,WHEEL_RADIUS+14); }
             else { dimming = sliderZone(x,y); }
         }
         if (picking) {
             choice = wheelPoint(x,y);
-            if (kind == WatchUi.DRAG_TYPE_STOP) {
+            if (kind == TOUCH_END) {
                 picking = false;
                 suppressFollowup();
             }
         } else if (dimming) {
             pendingLevel = brightnessAt(x);
-            if (kind == WatchUi.DRAG_TYPE_STOP) {
+            if (kind == TOUCH_END) {
                 dimming = false;
                 suppressFollowup();
                 setState(pendingLevel);
@@ -320,8 +429,9 @@ class RoomtapView extends PhoneView {
     }
 
     function flick(x as Number,y as Number,direction as Number) as Boolean {
-        if (dimming || picking) { return drag(WatchUi.DRAG_TYPE_STOP,x,y); }
-        if (choice >= 0 || recent()) { return true; }
+        if (panel != FAVORITES) { return true; }
+        if (dimming || picking) { return drag(TOUCH_END,x,y); }
+        if (y >= 390 || choice >= 0 || recent()) { return true; }
         if (sliderZone(x,y) && ((direction >= 50 && direction <= 130) ||
                                (direction >= 230 && direction <= 310))) {
             suppressFollowup();
@@ -334,7 +444,7 @@ class RoomtapView extends PhoneView {
     // A quick swipe may arrive without coordinates. Keep vertical gestures
     // and the arrows for paging. Never turn on a lamp from a direction alone.
     function swipe(direction as WatchUi.SwipeDirection) as Void {
-        if (recent() || items.size() == 0 || waiting != 0 || dimming || picking) { return; }
+        if (panel != FAVORITES || recent() || items.size() == 0 || waiting != 0 || dimming || picking) { return; }
         var horizontal = direction == WatchUi.SWIPE_LEFT || direction == WatchUi.SWIPE_RIGHT;
         var reverse = direction == WatchUi.SWIPE_LEFT || direction == WatchUi.SWIPE_UP;
         if (choice >= 0) {
@@ -344,14 +454,13 @@ class RoomtapView extends PhoneView {
             WatchUi.requestUpdate();
         } else if (horizontal && items[page].adjustable()) {
             if (items[page].power != 1) { return; }
-            var step = items[page].level+(reverse ? -10 : 10);
-            step = step < 1 ? 1 : (step > 100 ? 100 : step);
+            var step = stepPercent(items[page].level,reverse ? -10 : 10,1);
             if (step != items[page].level) { setState(step); }
         } else { move(reverse ? 1 : -1); }
     }
 
     function move(amount as Number) as Void {
-        if (items.size() == 0 || changing || choice >= 0 || dimming || recent()) { return; }
+        if (panel != FAVORITES || items.size() == 0 || changing || choice >= 0 || dimming || recent()) { return; }
         page = (page+amount+items.size()) % items.size();
         WatchUi.requestUpdate();
     }
@@ -368,13 +477,15 @@ class RoomtapView extends PhoneView {
     }
 
     function primary() as Void {
-        if (choice >= 0) { confirmColor(); }
+        if (panel != FAVORITES) { selectSetting(); }
+        else if (choice >= 0) { confirmColor(); }
+        else if (buttonsOnly && items.size() == 0 && waiting > 0) { transportError(waiting); }
         else if (items.size() == 0) { refresh(); }
         else if (!dimming) { setState(0); }
     }
 
     function tap(x as Number,y as Number) as Void {
-        if (recent() || dimming || picking || held) { return; }
+        if (panel != FAVORITES || y >= 390 || recent() || dimming || picking || held) { return; }
         if (items.size() == 0) {
             if (waiting > 0) {
                 if (y > 224 && y < 314 && x >= 85 && x <= 305) { transportError(waiting); }

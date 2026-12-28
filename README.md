@@ -1,12 +1,14 @@
 ![Roomtap on a Venu 4 with a dimmable lamp at 72%](docs/images/banner.png)
 
-Put up to eight Home Assistant favorites on your Venu 4. Dim a light, change its color, switch a fan or check a sensor.
+Control up to eight Home Assistant favorites from your wrist. Dim a light, change its color, switch a fan or check a sensor.
 
-**[Download 41 mm](https://github.com/bradleyseanf/garmin-roomtap/releases/latest/download/Roomtap-41mm.prg)** &nbsp; **[Download 45 mm](https://github.com/bradleyseanf/garmin-roomtap/releases/latest/download/Roomtap-45mm.prg)**
+**[Find your watch](https://bradleyseanf.github.io/fieldpin-ios/watches/)** &nbsp; [All supported models](https://github.com/bradleyseanf/garmin-roomtap/releases/latest/download/Roomtap-Watches.zip)
 
 ## Install
 
-Rename your download to `ROOMTAP.PRG`. Copy it to `GARMIN/APPS` over USB and disconnect the watch. On a Mac, use [OpenMTP](https://openmtp.ganeshrvel.com/) if Finder doesn’t show the watch.
+Unzip the download. Find your exact watch and case size in **Start here.txt**. Open its folder and copy only `ROOMTAP.PRG` into `GARMIN/APPS` over USB. Disconnect to finish. On Mac, try [OpenMTP](https://openmtp.ganeshrvel.com/) if Finder doesn’t show the watch.
+
+Venu 4 owners can also download the [41 mm](https://github.com/bradleyseanf/garmin-roomtap/releases/latest/download/Roomtap-41mm.prg) or [45 mm](https://github.com/bradleyseanf/garmin-roomtap/releases/latest/download/Roomtap-45mm.prg) file directly. Rename it `ROOMTAP.PRG` before copying.
 
 ## Connect your home
 

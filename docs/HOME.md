@@ -29,6 +29,10 @@ Brightness and color changes can switch a light on. The watch sends a single lev
 
 ![Roomtap color selection on a Venu 4 simulator](images/color.png)
 
+## Watch buttons
+
+Use **Up** and **Down** to move through favorites. Press **Start** to switch or refresh. On a dimmable lamp, hold **Menu** to choose brightness or color. Adjust with **Up** and **Down**, then press **Start** to continue or apply. **Back** cancels. On older touch models, tap a point on the brightness bar if dragging is unavailable.
+
 ## Privacy and recovery
 
 The watch receives short labels, states, supported controls, brightness and color through Garmin’s mobile SDK. It keeps these in memory while the app is open. Your server address, device IDs and tokens stay off the watch.
